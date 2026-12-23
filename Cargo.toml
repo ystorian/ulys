@@ -2,7 +2,7 @@
 
 [package]
 name = "ulys"
-version = "31.2.4"
+version = "31.2.5"
 edition = "2024"
 description = "User-friendly and UUIDv8-compatible ULID tokens with checksum"
 license = "MIT OR Apache-2.0"
@@ -16,7 +16,7 @@ include = ["src/**/*.rs", "Cargo.toml", "Cargo.lock", "README.md", "/*.svg", "LI
 
 
 [dependencies]
-base32 = "0.5"
+base32 = "1.0"
 bytes = { version = "1.12", optional = true }
 clap = { version = "4.6", optional = true, default-features = false, features = [
 	"std",

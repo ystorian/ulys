@@ -7,7 +7,6 @@ pub mod serde;
 #[cfg(feature = "uuid")]
 mod uuid;
 
-use base32::Alphabet;
 use core::error::Error;
 use core::fmt;
 use rand::RngExt as _;
@@ -85,12 +84,13 @@ impl Ulys {
 			return Err(UlysError::ParseInvalidLength);
 		}
 
-		let value = base32::decode(Alphabet::Crockford, text)
-			.ok_or(UlysError::ParseBase32Decode)?
-			.try_into()
-			.map_err(|_| UlysError::ParseToArray)?;
-
-		Ok(Ulys(u128::from_be_bytes(value)))
+		let mut value = [0; size_of::<u128>()];
+		match base32::CROCKFORD.decode_buf(text, &mut value) {
+			// Ignore the 2 unused trailing bits.
+			Ok(_) | Err(base32::Error::Noncanonical { .. }) => Ok(Ulys(u128::from_be_bytes(value))),
+			Err(base32::Error::InvalidSymbol { .. }) => Err(UlysError::ParseBase32Decode),
+			Err(_) => Err(UlysError::ParseToArray),
+		}
 	}
 
 	/// Gets the datetime of when this Ulys was created accurate to 1ms.
@@ -163,7 +163,9 @@ impl fmt::Display for Ulys {
 		write!(
 			f,
 			"{}",
-			base32::encode(Alphabet::Crockford, &self.0.to_be_bytes()).to_lowercase()
+			base32::CROCKFORD
+				.encode(&self.0.to_be_bytes())
+				.to_lowercase()
 		)
 	}
 }
@@ -209,6 +211,15 @@ mod tests {
 
 		assert!(ulys.is_err());
 		assert_eq!(ulys.unwrap_err(), UlysError::ParseBase32Decode);
+	}
+
+	#[test]
+	fn from_string_noncanonical() {
+		let canonical = Ulys::from_string("068cbxpc1wy9d0v9gbhrg0020r");
+		let noncanonical = Ulys::from_string("068cbxpc1wy9d0v9gbhrg0020s");
+
+		assert!(canonical.is_ok());
+		assert_eq!(noncanonical, canonical);
 	}
 
 	#[test]

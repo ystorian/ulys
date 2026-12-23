@@ -9,7 +9,6 @@
 //! module. See the module's documentation for examples.
 
 use crate::Ulys;
-use base32::Alphabet;
 use serde::de::Error as DeError;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
@@ -23,7 +22,8 @@ impl Serialize for Ulys {
 	where
 		S: Serializer,
 	{
-		base32::encode(Alphabet::Crockford, &self.0.to_be_bytes())
+		base32::CROCKFORD
+			.encode(&self.0.to_be_bytes())
 			.to_lowercase()
 			.serialize(serializer)
 	}
